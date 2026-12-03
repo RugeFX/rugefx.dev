@@ -6,8 +6,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { AnimatePresence, motion } from "motion/react";
-import { Sparkles } from "lucide-react";
+import TrayBalloon, { type TrayMessage } from "@/components/os/tray-balloon";
 import {
   PlaygroundContext,
   type PlaygroundContextValue,
@@ -31,9 +30,7 @@ export function PlaygroundProvider({ children }: PlaygroundProviderProps) {
   const engineRef = useRef<ConfettiEngine | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const [soundEnabled, setSoundEnabled] = useState(false);
-  const [message, setMessage] = useState<{ id: number; text: string } | null>(
-    null,
-  );
+  const [message, setMessage] = useState<TrayMessage | null>(null);
 
   useEffect(() => {
     try {
@@ -106,26 +103,7 @@ export function PlaygroundProvider({ children }: PlaygroundProviderProps) {
         aria-hidden="true"
         className="pointer-events-none fixed inset-0 z-[60] h-full w-full"
       />
-      <div
-        aria-live="polite"
-        className="pointer-events-none fixed inset-x-0 bottom-6 z-[70] flex justify-center px-4"
-      >
-        <AnimatePresence>
-          {message && (
-            <motion.p
-              key={message.id}
-              className="border-line bg-sun text-on-accent shadow-pop font-display flex items-center gap-2 rounded-full border-2 px-5 py-3 text-base font-bold"
-              initial={{ opacity: 0, y: 30, scale: 0.8, rotate: -4 }}
-              animate={{ opacity: 1, y: 0, scale: 1, rotate: -1 }}
-              exit={{ opacity: 0, y: 20, scale: 0.9 }}
-              transition={{ type: "spring", stiffness: 420, damping: 22 }}
-            >
-              <Sparkles aria-hidden="true" className="size-4" />
-              {message.text}
-            </motion.p>
-          )}
-        </AnimatePresence>
-      </div>
+      <TrayBalloon message={message} />
     </PlaygroundContext.Provider>
   );
 }

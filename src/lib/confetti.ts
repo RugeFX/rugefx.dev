@@ -3,11 +3,10 @@ interface Particle {
   y: number;
   vx: number;
   vy: number;
-  rotation: number;
-  spin: number;
-  size: number;
+  /** Width and height in grid cells. */
+  width: number;
+  height: number;
   color: string;
-  round: boolean;
   life: number;
 }
 
@@ -17,6 +16,9 @@ export interface ConfettiEngine {
   destroy: () => void;
 }
 
+// The theme's accents. Pieces are drawn on a coarse grid with no rotation or
+// fading, so they read as pixel art rather than paper.
+const cell = 3;
 const colors = [
   "#7c3aed",
   "#ffc83d",
@@ -53,29 +55,19 @@ export function createConfetti(canvas: HTMLCanvasElement): ConfettiEngine {
       particle.vy *= 0.985;
       particle.x += particle.vx;
       particle.y += particle.vy;
-      particle.rotation += particle.spin;
       particle.life -= 1;
 
-      context.save();
-      context.globalAlpha = Math.min(1, particle.life / 30);
-      context.translate(particle.x, particle.y);
-      context.rotate(particle.rotation);
-      // Squashing the y axis makes paper flutter as it spins.
-      context.scale(1, Math.cos(particle.rotation * 2));
-      context.fillStyle = particle.color;
-      if (particle.round) {
-        context.beginPath();
-        context.arc(0, 0, particle.size / 2, 0, Math.PI * 2);
-        context.fill();
-      } else {
-        context.fillRect(
-          -particle.size / 2,
-          -particle.size / 4,
-          particle.size,
-          particle.size / 2,
-        );
+      // Pieces blink out at the end instead of fading.
+      if (particle.life < 30 && Math.floor(particle.life / 4) % 2 === 0) {
+        continue;
       }
-      context.restore();
+      context.fillStyle = particle.color;
+      context.fillRect(
+        Math.round(particle.x / cell) * cell,
+        Math.round(particle.y / cell) * cell,
+        particle.width * cell,
+        particle.height * cell,
+      );
     }
 
     frame = particles.length ? requestAnimationFrame(tick) : 0;
@@ -90,11 +82,15 @@ export function createConfetti(canvas: HTMLCanvasElement): ConfettiEngine {
     y: 0,
     vx: 0,
     vy: 0,
-    rotation: Math.random() * Math.PI,
-    spin: (Math.random() - 0.5) * 0.4,
-    size: 7 + Math.random() * 7,
+    // Mostly 2x2 squares, with a few single-pixel sparks and 3-pixel strips.
+    ...pick([
+      { width: 2, height: 2 },
+      { width: 2, height: 2 },
+      { width: 1, height: 1 },
+      { width: 3, height: 1 },
+      { width: 1, height: 3 },
+    ]),
     color: pick(colors),
-    round: Math.random() < 0.3,
     life: 160 + Math.random() * 60,
     ...particle,
   });
