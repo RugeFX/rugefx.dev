@@ -115,23 +115,23 @@ const clouds = [
 
 const cloudPath = "M6 0h10v2h4v2h6v4H0V4h2V2h4z";
 
-const tower = { x: 196, ground: hillHeight(196, 124, 5, 3) };
-const house = { x: 44, ground: hillHeight(44, 112, 8, 2) };
-// The cat sits on the lowest point under her, so she never floats. Phones
-// crop to the middle of the scene and cover the front hill with the dock, so
-// there she sits further back.
-function catSpot(x: number, hill: (typeof hills)[number]) {
-  const ground = Math.max(
-    ...[0, 2, 4, 6, 8].map((dx) =>
-      hillHeight(x + dx, hill.base, hill.amplitude, hill.seed),
-    ),
-  );
-  return { x, ground };
+/** The lowest ground under something `span` wide, so it never floats. */
+function groundUnder(x: number, span: number, hill: (typeof hills)[number]) {
+  const ground = [];
+  for (let dx = 0; dx <= span; dx += 2) {
+    ground.push(hillHeight(x + dx, hill.base, hill.amplitude, hill.seed));
+  }
+  return { x, ground: Math.max(...ground) };
 }
 
+const tower = { x: 196, ground: hillHeight(196, 124, 5, 3) };
+// A flat stretch of the middle hill, so the house sits level.
+const house = groundUnder(57, 9, hills[1]);
+// Phones crop to the middle of the scene and cover the front hill with the
+// dock, so there the cat sits further back.
 const catSpots = {
-  desktop: catSpot(140, hills[2]),
-  phone: catSpot(115, hills[1]),
+  desktop: groundUnder(140, 8, hills[2]),
+  phone: groundUnder(115, 8, hills[1]),
 };
 
 interface WallpaperProps {
